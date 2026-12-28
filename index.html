@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Play Monster Arena 3D, a free browser monster fighting game. Dodge attacks, defeat powerful beasts and survive endless waves.">
+<meta name="theme-color" content="#090e19">
+<title>Monster Arena 3D — Free Monster Fighting Game</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d16;color:#fff;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:clamp(8px,2vw,18px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.panel{background:#07111bd9;border:1px solid #8da8c044;border-radius:13px;padding:9px 12px;backdrop-filter:blur(9px);box-shadow:0 5px 22px #0006;font-size:clamp(11px,2.2vw,14px)}
+.bar{height:9px;background:#263342;border-radius:8px;overflow:hidden;margin-top:6px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#19c986,#a8f45c);transition:width .15s}.bossFill{background:linear-gradient(90deg,#ed3159,#ff9a4d)}
+#heroPanel{width:min(34vw,220px)}#bossPanel{width:min(34vw,220px)}.stats{text-align:center;min-width:90px}.stats strong{font-size:18px}.small{font-size:10px;color:#b8c8d8;margin-top:2px}
+#message{align-self:center;text-align:center;font-weight:900;letter-spacing:1px;font-size:clamp(17px,4vw,30px);text-shadow:0 3px 10px #000;min-height:38px}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:10px}.pad{display:grid;grid-template-columns:repeat(3,clamp(42px,11vw,58px));grid-template-rows:repeat(2,clamp(42px,11vw,58px));gap:5px;pointer-events:auto}.ctrl{border:1px solid #b4d4ef66;background:#14283bdc;color:white;font-size:22px;font-weight:900;touch-action:none;user-select:none;box-shadow:0 4px 12px #0005}.ctrl:active,.ctrl.pressed{background:#267b91}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.actions{display:flex;align-items:end;gap:8px;pointer-events:auto}.action{width:clamp(58px,15vw,76px);height:clamp(58px,15vw,76px);border-radius:50%;background:linear-gradient(145deg,#c83c4e,#781b36);border:2px solid #ffb1b1;font-size:12px}.dodge{width:54px;height:54px;border-radius:50%;background:#1d5572;border:2px solid #8bd8ff;font-size:11px}
+#pauseBtn{pointer-events:auto;border-radius:10px;background:#14283bdc;border:1px solid #b4d4ef66;color:white;padding:8px 11px;font-weight:700}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#050914ed,#101b2be8);padding:18px;text-align:center;z-index:5}.box{width:min(100%,450px);background:#101d2b;border:1px solid #7891a766;border-radius:20px;padding:clamp(18px,5vw,27px);box-shadow:0 15px 50px #0009}.box h1{margin:0 0 8px;font-size:clamp(25px,7vw,36px);letter-spacing:1px}.box p{color:#c6d3df;line-height:1.5;font-size:14px}.start{background:linear-gradient(120deg,#f15b55,#a92548);color:white;border:0;border-radius:12px;padding:13px 25px;font-size:17px;font-weight:900;box-shadow:0 6px 20px #d33a4b55}.secondary{background:#23374a;color:#e8f4ff;border:1px solid #6b879e;border-radius:10px;padding:10px 16px;font-weight:700;margin-left:5px}.hint{font-size:11px!important;color:#94a9bd!important}.hidden{display:none!important}
+@media(max-width:520px){.top{gap:5px}.panel{padding:7px 8px}.stats{min-width:58px}.stats strong{font-size:15px}#pauseBtn{font-size:11px;padding:7px}.small{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="game" aria-label="3D monster arena game"></div>
+<div id="hud">
+ <div class="top">
+  <div class="panel" id="heroPanel"><b>HERO ❤️ <span id="hpText">100</span></b><div class="bar"><div class="fill" id="hpBar"></div></div><div class="small">HEALTH</div></div>
+  <div class="panel stats"><strong>🏆 <span id="score">0</span></strong><div class="small">SCORE</div><strong>⚔️ <span id="wave">1</span></strong><div class="small">WAVE</div><button id="pauseBtn">Ⅱ PAUSE</button></div>
+  <div class="panel" id="bossPanel"><b>BEAST 🐲 <span id="bossText">100</span></b><div class="bar"><div class="fill bossFill" id="bossBar"></div></div><div class="small" id="bossName">ARENA BEAST</div></div>
+ </div>
+ <div id="message">DEFEAT THE BEAST!</div>
+ <div class="bottom">
+  <div class="pad"><button class="ctrl up" data-key="up" aria-label="Move up">▲</button><button class="ctrl left" data-key="left" aria-label="Move left">◀</button><button class="ctrl down" data-key="down" aria-label="Move down">▼</button><button class="ctrl right" data-key="right" aria-label="Move right">▶</button></div>
+  <div class="actions"><button class="ctrl dodge" id="dodge">DODGE</button><button class="ctrl action" id="attack">⚔️<br>ATTACK</button></div>
+ </div>
+</div>
+<div class="overlay" id="menu"><div class="box"><h1 id="menuTitle">MONSTER ARENA 3D</h1><p id="menuText">Enter the arena, dodge the beast and strike when it gets close. Defeat each boss to reach the next wave.</p><p class="hint">DESKTOP: WASD / ARROW KEYS · SPACE = ATTACK · SHIFT = DODGE<br>MOBILE: ON-SCREEN CONTROLS</p><button class="start" id="startBtn">START GAME</button><button class="secondary" id="soundBtn">🔊 SOUND ON</button><p class="hint">Free browser prototype · Works on mobile and desktop</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101a2b);scene.fog=new THREE.Fog(0x101a2b,17,38);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);camera.position.set(0,9.5,12.8);camera.lookAt(0,.5,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbad8ff,0x20202d,2.1));
+const keyLight=new THREE.DirectionalLight(0xffffff,2.3);keyLight.position.set(-6,12,7);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);scene.add(keyLight);
+const rim=new THREE.PointLight(0x4a8fff,35,18);rim.position.set(4,4,-5);scene.add(rim);
+const mat=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const floor=new THREE.Mesh(new THREE.CircleGeometry(10,64),mat(0x263447));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(20,24,0x59718b,0x34465b);grid.position.y=.018;scene.add(grid);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(8.9,.08,8,80),mat(0x4d7895,.4,.4));ring.rotation.x=Math.PI/2;ring.position.y=.06;scene.add(ring);
+for(let i=0;i<20;i++){const a=i*Math.PI/10;const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,1.2,8),mat(0x596879));pillar.position.set(Math.cos(a)*9,.6,Math.sin(a)*9);pillar.castShadow=true;scene.add(pillar)}
+function part(parent,geo,material,pos,scale=[1,1,1]){const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const hero=new THREE.Group();scene.add(hero);const heroMat=mat(0x36a9a0),armor=mat(0x172c3d,.45,.35),gold=mat(0xffc45a,.35,.5);
+const torso=part(hero,new THREE.CapsuleGeometry(.4,.75,4,10),heroMat,[0,1,0]);
+const head=part(hero,new THREE.SphereGeometry(.34,18,14),heroMat,[0,1.78,0],[1,1.05,1]);
+part(hero,new THREE.BoxGeometry(.12,.12,.08),gold,[-.14,1.84,.29]);part(hero,new THREE.BoxGeometry(.12,.12,.08),gold,[.14,1.84,.29]);
+part(hero,new THREE.BoxGeometry(.55,.2,.38),armor,[0,1.35,-.02]);
+const armL=part(hero,new THREE.CapsuleGeometry(.12,.48,3,8),heroMat,[-.52,1.18,0]);armL.rotation.z=-.45;
+const armR=part(hero,new THREE.CapsuleGeometry(.12,.48,3,8),heroMat,[.52,1.18,0]);armR.rotation.z=.45;
+const legL=part(hero,new THREE.CapsuleGeometry(.14,.48,3,8),armor,[-.2,.4,0]);const legR=part(hero,new THREE.CapsuleGeometry(.14,.48,3,8),armor,[.2,.4,0]);
+const swordGroup=new THREE.Group();hero.add(swordGroup);part(swordGroup,new THREE.BoxGeometry(.13,1.15,.16),gold,[0,.48,0]);part(swordGroup,new THREE.BoxGeometry(.42,.12,.22),armor,[0,-.12,0]);swordGroup.position.set(.65,1.15,.15);swordGroup.rotation.z=-.35;
+const beast=new THREE.Group();scene.add(beast);const beastMat=mat(0x963149),hornMat=mat(0xe7b66b,.4),eyeMat=new THREE.MeshStandardMaterial({color:0xffe05c,emissive:0xff8a00,emissiveIntensity:1.2});
+const beastBody=part(beast,new THREE.SphereGeometry(.82,22,18),beastMat,[0,1.02,0],[1.2,1,1.35]);const beastHead=part(beast,new THREE.SphereGeometry(.56,18,14),beastMat,[0,1.9,.12],[1,1,1]);
+for(const s of [-1,1]){const h=part(beast,new THREE.ConeGeometry(.17,.75,8),hornMat,[s*.36,2.42,.02]);h.rotation.z=-s*.42;part(beast,new THREE.SphereGeometry(.095,12,8),eyeMat,[s*.2,1.98,.61]);const arm=part(beast,new THREE.ConeGeometry(.25,.8,8),beastMat,[s*.88,1.12,.05]);arm.rotation.z=s*.65;part(beast,new THREE.CylinderGeometry(.17,.23,.75,8),beastMat,[s*.48,.38,0]);}
+const mouth=part(beast,new THREE.BoxGeometry(.36,.08,.06),mat(0x260b16),[0,1.68,.62]);
+const keys={up:false,down:false,left:false,right:false};let state='menu',hp=100,bossHp=100,score=0,wave=1,attackCD=0,enemyCD=0,dodgeCD=0,dodgeTime=0,invul=0,soundOn=true,audioCtx=null,walkTime=0,hitFlash=0;
+const $=s=>document.querySelector(s);const maxHp=100;
+function tone(freq=220,duration=.08,type='sine',volume=.04){if(!soundOn)return;try{audioCtx??=new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
+function updateUI(){$('#hpBar').style.width=hp+'%';$('#hpText').textContent=Math.ceil(hp);$('#bossBar').style.width=bossHp+'%';$('#bossText').textContent=Math.ceil(bossHp);$('#score').textContent=score;$('#wave').textContent=wave;$('#bossName').textContent=wave===1?'ARENA BEAST':wave===2?'FIRE BRUTE':'NIGHTMARE '+wave}
+function say(t){$('#message').textContent=t}
+function openMenu(title,txt,button='START GAME'){state='menu';$('#menuTitle').textContent=title;$('#menuText').textContent=txt;$('#startBtn').textContent=button;$('#menu').classList.remove('hidden')}
+function resetGame(){hp=maxHp;bossHp=100;score=0;wave=1;attackCD=enemyCD=dodgeCD=dodgeTime=invul=0;hero.position.set(0,0,3);beast.position.set(0,0,-4.5);beast.scale.setScalar(1);updateUI();say('DEFEAT THE BEAST!')}
+function startGame(){resetGame();state='playing';$('#menu').classList.add('hidden');say('DEFEAT THE BEAST!');tone(440,.12,'triangle')}
+function attack(){if(state!=='playing'||attackCD>0)return;attackCD=.48;swordGroup.rotation.z=-1.55;tone(150,.12,'sawtooth',.055);const d=hero.position.distanceTo(beast.position);if(d<3.25){const damage=22+(wave-1)*2;bossHp-=damage;score+=10;hitFlash=.16;beast.position.add(new THREE.Vector3(0,0,-.28));tone(520,.1,'square',.045);say('DIRECT HIT! -'+damage);if(bossHp<=0){bossHp=100;wave++;score+=100;hp=Math.min(100,hp+20);beast.position.set((Math.random()-.5)*5,0,-4.5-Math.random()*2);tone(740,.25,'triangle',.06);say('BOSS DEFEATED! +100 · WAVE '+wave)}}else say('TOO FAR — GET CLOSER!');updateUI()}
+function dodge(){if(state!=='playing'||dodgeCD>0)return;dodgeCD=1.5;dodgeTime=.28;invul=.38;tone(320,.1,'triangle');say('DODGE!')}
+$('#attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('#dodge').addEventListener('pointerdown',e=>{e.preventDefault();dodge()});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;b.classList.add('pressed')};const up=()=>{keys[k]=false;b.classList.remove('pressed')};b.addEventListener('pointerdown',down);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,up))});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')keys.up=true;if(k==='s'||k==='arrowdown')keys.down=true;if(k==='a'||k==='arrowleft')keys.left=true;if(k==='d'||k==='arrowright')keys.right=true;if(e.code==='Space'){e.preventDefault();attack()}if(k==='shift')dodge();if(k==='escape')togglePause()});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')keys.up=false;if(k==='s'||k==='arrowdown')keys.down=false;if(k==='a'||k==='arrowleft')keys.left=false;if(k==='d'||k==='arrowright')keys.right=false});
+function togglePause(){if(state==='playing'){state='paused';openMenu('PAUSED','Take a breath. The beast is waiting.','RESUME GAME')}else if(state==='paused'){state='playing';$('#menu').classList.add('hidden')}}
+$('#pauseBtn').onclick=togglePause;$('#startBtn').onclick=()=>{if(state==='paused'){state='playing';$('#menu').classList.add('hidden')}else startGame()};
+$('#soundBtn').onclick=()=>{soundOn=!soundOn;$('#soundBtn').textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF'};
+const clock=new THREE.Clock();let lastTime=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const t=performance.now()*.001;
+if(state==='playing'){
+ attackCD=Math.max(0,attackCD-dt);enemyCD=Math.max(0,enemyCD-dt);dodgeCD=Math.max(0,dodgeCD-dt);dodgeTime=Math.max(0,dodgeTime-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
+ let move=new THREE.Vector3((keys.right?1:0)-(keys.left?1:0),0,(keys.down?1:0)-(keys.up?1:0));if(move.lengthSq()>0){move.normalize();const speed=dodgeTime>0?12:5;hero.position.addScaledVector(move,dt*speed);hero.rotation.y=Math.atan2(move.x,move.z);walkTime+=dt*10;legL.rotation.x=Math.sin(walkTime)*.55;legR.rotation.x=-Math.sin(walkTime)*.55;armL.rotation.x=-Math.sin(walkTime)*.35;armR.rotation.x=Math.sin(walkTime)*.35}else{legL.rotation.x*=.8;legR.rotation.x*=.8;armL.rotation.x*=.8;armR.rotation.x*=.8}
+ hero.position.x=THREE.MathUtils.clamp(hero.position.x,-7.4,7.4);hero.position.z=THREE.MathUtils.clamp(hero.position.z,-7.4,7.4);
+ const dir=hero.position.clone().sub(beast.position);dir.y=0;const dist=dir.length();if(dist>1.85){dir.normalize();beast.position.addScaledVector(dir,dt*(1.05+wave*.08));beast.rotation.y=Math.atan2(dir.x,dir.z)}else if(enemyCD<=0&&invul<=0){hp=Math.max(0,hp-12);invul=.75;enemyCD=1.05;tone(85,.18,'sawtooth',.07);say('THE BEAST HIT YOU!');if(hp<=0){updateUI();openMenu('GAME OVER','Your score: '+score+' · You reached wave '+wave+'. Try again and beat your record!','PLAY AGAIN')}}
+ beast.position.y=Math.sin(t*2.5)*.06;beast.rotation.z=Math.sin(t*1.7)*.025;hero.position.y=dodgeTime>0?.15:0;
+ if(attackCD>.35)swordGroup.rotation.z=THREE.MathUtils.lerp(swordGroup.rotation.z,-1.55,.4);else swordGroup.rotation.z=THREE.MathUtils.lerp(swordGroup.rotation.z,-.35,.2);
+ if(invul>0)hero.visible=Math.floor(t*15)%2===0;else hero.visible=true;
+ updateUI();
+}else{beast.position.y=Math.sin(t*2)*.06;hero.visible=true}
+camera.position.x=THREE.MathUtils.lerp(camera.position.x,hero.position.x*.18,.03);camera.lookAt(hero.position.x*.12,.5,0);
+renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+</script>
+</body></html>
